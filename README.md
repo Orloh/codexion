@@ -43,12 +43,14 @@ Example:
 
 ## Tests
 
-A bash test script runs a set of end-to-end examples and checks the generated
-logs. It also runs Valgrind on both a clean run and a burnout run to prove that
+A Python test script runs a set of end-to-end examples and checks the generated
+logs. It also verifies log invariants (every compile is preceded by two dongle
+takes, no dongle is used twice at once, and phases and cooldowns respect their
+timings) and runs Valgrind on both a clean run and a burnout run to prove that
 the program has no memory leaks.
 
 ```sh
-./tests.sh
+python3 tests.py
 ```
 
 The same script can be run through Make:
@@ -59,10 +61,10 @@ make test
 
 The examples include:
 
-- one coder completing three compiles;
+- one coder, which needs two dongles and must burn out;
 - four coders using FIFO with a dongle cooldown;
 - fifty coders completing one compile each with EDF;
-- a forced burnout;
+- an infeasible cycle that forces a burnout;
 - an invalid scheduler argument;
 - a run with zero required compiles.
 
@@ -74,8 +76,8 @@ ERROR SUMMARY: 0 errors
 ```
 
 Each test heading includes the exact parameters used for that run. The script
-returns a non-zero exit status if any example or memory check fails. It requires
-`bash`, `make`, `timeout`, `grep`, and `valgrind`.
+returns a non-zero exit status if any example, invariant or memory check fails.
+It requires `python3`, `make`, and `valgrind`.
 
 Clean build artifacts:
 

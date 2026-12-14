@@ -28,7 +28,8 @@ $(NAME): $(OBJS)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
 test: $(NAME)
-	./tests.sh ./$(NAME)
+	@command -v python3 >/dev/null 2>&1 || { echo "python3 is required for tests"; exit 1; }
+	python3 tests.py ./$(NAME)
 
 clean:
 	$(RM) $(OBJS)
