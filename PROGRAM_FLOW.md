@@ -91,7 +91,10 @@ On success, all threads are joined before cleanup.
 - the heap and scratch array
 - coder `last_compile_start`, `compiles_done`, and `finished`
 - `shared.stop` and `shared.finished_counter`
-- `shared.start_ms` and `shared.arrival_counter`
+- `shared.arrival_counter`
+
+`shared.start_ms` is initialized before any thread starts and is read-only
+afterward, so it is not protected by the mutex.
 
 Each `dongles[i].mutex` protects only that dongle's `holder` and
 `available_at`.
@@ -132,10 +135,12 @@ acquire dongles
 log "has taken a dongle" once or twice
 log "is compiling"
 wait time_to_compile
+check stop_requested
+lock shared.mutex, increment compiles_done, unlock
 release dongles
-increment compiles_done
 log "is debugging"
 wait time_to_debug
+check stop_requested
 log "is refactoring"
 wait time_to_refactor
 ```
@@ -347,14 +352,19 @@ coder
   -> logs "has taken a dongle" x1/x2
   -> logs "is compiling"
   -> sleep_phase(compile)
+  -> checks stop_requested
   -> locks shared.mutex
+  -> increments compiles_done
+  -> unlocks
   -> arbiter_release
        -> frees dongles + cooldown
+       -> locks shared.mutex
        -> arbiter_run
        -> broadcasts dongle_cond
-  -> unlocks
+       -> unlocks
   -> logs "is debugging"
   -> sleep_phase(debug)
+  -> checks stop_requested
   -> logs "is refactoring"
   -> sleep_phase(refactor)
   -> loop
