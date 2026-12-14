@@ -89,18 +89,16 @@ fi
 printf 'Codexion bash tests\n'
 printf 'Binary: %s\n' "$BIN"
 
-printf '\n[1] 1 coder, 3 compiles, EDF | params: 1 1000 20 20 20 3 0 edf\n'
-OUT="$TMP_DIR/one_clean.log"
-if run_case "$OUT" 1 1000 20 20 20 3 0 edf; then
-	pass 'clean run exits 0'
+printf '\n[1] 1 coder cannot compile (burnout) | params: 1 800 200 200 200 10 0 fifo\n'
+OUT="$TMP_DIR/one_burnout.log"
+if run_case "$OUT" 1 800 200 200 200 10 0 fifo; then
+	pass 'burnout run exits 0'
 else
-	fail 'clean run exits 0'
+	fail 'burnout run exits 0'
 fi
-expect_count "$OUT" ' is compiling$' 3 '1 coder compiles 3 times'
-expect_count "$OUT" ' is debugging$' 3 '1 coder debugs 3 times'
-expect_count "$OUT" ' is refactoring$' 3 '1 coder refactors 3 times'
-expect_count "$OUT" ' has taken a dongle$' 3 '1 coder takes a dongle 3 times'
-expect_count "$OUT" ' burned out$' 0 '1 coder does not burn out'
+expect_count "$OUT" ' is compiling$' 0 '1 coder never compiles'
+expect_count "$OUT" ' has taken a dongle$' 0 '1 coder takes no dongle'
+expect_count "$OUT" ' burned out$' 1 '1 coder burns out once'
 
 printf '\n[2] 4 coders, 2 compiles each, FIFO with cooldown | params: 4 3000 20 20 20 2 10 fifo\n'
 OUT="$TMP_DIR/four_fifo.log"

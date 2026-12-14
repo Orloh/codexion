@@ -69,9 +69,6 @@ static int	acquire_dongles(t_coder *coder)
 	}
 	coder->last_compile_start = get_now_ms();
 	pthread_mutex_unlock(&table->shared.mutex);
-	log_state(table, coder->id, "has taken a dongle");
-	if (coder->left != coder->right)
-		log_state(table, coder->id, "has taken a dongle");
 	return (0);
 }
 
@@ -82,7 +79,7 @@ static int	run_cycle(t_coder *coder)
 	table = coder->table;
 	if (acquire_dongles(coder))
 		return (1);
-	log_state(table, coder->id, "is compiling");
+	log_cycle_start(table, coder);
 	if (sleep_phase(table, table->config.time_to_compile))
 		return (1);
 	if (stop_requested(table))

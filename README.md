@@ -152,12 +152,20 @@ On the first burnout, the monitor logs the event, sets the global stop flag, and
 broadcasts both condition variables. The burnout line is emitted within the
 required 10 ms window, subject to normal OS scheduling jitter.
 
+A coder needs two distinct dongles, so the single-coder case (`number_of_coders`
+= 1) can never compile: its request is never grantable and it burns out at its
+deadline.
+
 ### Log serialization
 
 All coder and monitor messages are built in a local buffer and emitted with one
 unbuffered `write(1, ...)` call under `log_mutex`. A line therefore cannot be
 interleaved with another line. The timestamp is computed inside the logging
 lock, so output order matches timestamp order.
+
+The three lines that start a compile (two `has taken a dongle` lines and
+`is compiling`) are emitted together in a single `write` by `log_cycle_start`,
+so no other coder's output can appear between them.
 
 ## Thread synchronization mechanisms
 
