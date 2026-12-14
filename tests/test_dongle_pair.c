@@ -59,13 +59,14 @@ static void	test_try_pair_grant(void)
 	t_config	config;
 	t_table		*table;
 
-	config = make_config(1, 0);
+	config = make_config(2, 0);
 	table = init_table(&config);
 	CHECK(table != NULL);
 	if (!table)
 		return ;
 	CHECK(arbiter_try_pair(&table->coders[0], get_now_ms()) == 1);
 	CHECK(table->dongles[0].holder == 1);
+	CHECK(table->dongles[1].holder == 1);
 	cleanup_table(table);
 }
 

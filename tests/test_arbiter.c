@@ -80,7 +80,7 @@ static void	test_arbiter_grant_and_release(void)
 	t_table		*table;
 	long		before;
 
-	config = make_config(1);
+	config = make_config(2);
 	table = init_table(&config);
 	CHECK(table != NULL);
 	if (!table)
@@ -88,9 +88,11 @@ static void	test_arbiter_grant_and_release(void)
 	arbiter_request(&table->coders[0]);
 	CHECK(table->shared.heap.size == 0);
 	CHECK(table->dongles[0].holder == 1);
+	CHECK(table->dongles[1].holder == 1);
 	before = get_now_ms();
 	arbiter_release(&table->coders[0]);
 	CHECK(table->dongles[0].holder == -1);
+	CHECK(table->dongles[1].holder == -1);
 	CHECK(table->dongles[0].available_at >= before + 50);
 	cleanup_table(table);
 }
@@ -151,7 +153,7 @@ static void	test_arbiter_cooldown(void)
 	t_table		*table;
 	long		now;
 
-	config = make_config(1);
+	config = make_config(2);
 	table = init_table(&config);
 	CHECK(table != NULL);
 	if (!table)
@@ -161,9 +163,11 @@ static void	test_arbiter_cooldown(void)
 	heap_push(&table->shared.heap, make_request(&table->coders[0], 1));
 	arbiter_run(table, now);
 	CHECK(table->dongles[0].holder == -1);
+	CHECK(table->dongles[1].holder == -1);
 	CHECK(table->shared.heap.size == 1);
 	arbiter_run(table, now + 100);
 	CHECK(table->dongles[0].holder == 1);
+	CHECK(table->dongles[1].holder == 1);
 	CHECK(table->shared.heap.size == 0);
 	cleanup_table(table);
 }

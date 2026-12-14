@@ -193,10 +193,10 @@ def test_required_zero(binary):
 
 
 def test_zero_durations(binary):
-    rc, out, _, _ = run(binary, ["1", "100", "0", "0", "0", "1", "0", "edf"])
+    rc, out, _, _ = run(binary, ["2", "100", "0", "0", "0", "1", "0", "edf"])
     check(rc == 0, "zero-duration run returned nonzero")
     events = parse(out)
-    check_cycles(events, 1, 1)
+    check_cycles(events, 2, 1)
     check_timing(events, 0, 0, 0)
 
 
@@ -219,8 +219,8 @@ def main():
     test_burnout(binary)
     test_scheduler(binary)
     clean_scenario(
-        binary, ["1", "500", "10", "10", "10", "2", "100", "edf"],
-        1, 2, 10, 10, 10, 100,
+        binary, ["2", "1000", "10", "10", "10", "2", "100", "edf"],
+        2, 2, 10, 10, 10, 100,
     )
     clean_scenario(
         binary, ["4", "1500", "100", "100", "100", "2", "0", "edf"],

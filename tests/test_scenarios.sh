@@ -47,8 +47,8 @@ while IFS='|' read -r name args expected_burnout expected_compiles; do
 		printf '%s\n' "$output" | sed -n '1,6p' | sed 's/^/    /'
 	fi
 done <<'CASES'
-1 coder, 3 compiles|1 1000 60 60 60 3 0 edf|0|3
-1 coder, burnout|1 60 120 120 120 1 0 edf|1|-
+1 coder, burnout|1 800 200 200 200 10 0 fifo|1|-
+1 coder, infeasible burnout|1 60 120 120 120 1 0 edf|1|-
 4 coders, 2 compiles each|4 2000 100 100 100 2 0 edf|0|8
 4 coders, burnout|4 200 100 100 100 2 0 edf|1|-
 50 coders, 1 compile each|50 1000 100 100 100 1 10 edf|0|50

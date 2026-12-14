@@ -11,8 +11,8 @@ Implemented:
 - `src/heap.c`: min-heap `heap_push` / `heap_pop` / `heap_peek`.
 - `src/parse.c`: strict argument validation with checked manual conversion
   (no `atoi` overflow).
-- `src/log.c`: `log_format` formatter and `log_state` with one unbuffered
-  `write(1, ...)` under `log_mutex`.
+- `src/log.c`: `log_format` formatter, `log_state`, and `log_cycle_start`;
+  each emits one unbuffered `write(1, ...)` under `log_mutex`.
 - `src/time.c`: `get_now_ms()` wrapper around `gettimeofday`.
 - `src/init.c`: shared/array/dongle-mutex initialization, `dongles_ready`
   tracking, start timestamp and partial-init cleanup.
@@ -27,8 +27,8 @@ Implemented:
 - `src/main.c`: thread creation, monitor-first startup, join and cleanup.
 - `tests/test_heap.c` + `tests/test_parse.c` + `tests/test_log.c` +
   `tests/test_init.c` + `tests/test_arbiter.c` + `tests/test_coder.c` +
-  `tests/test_monitor.c` + `tests/test_dongle_pair.c`: 318/318 checks pass with
-  `make test` (valgrind and TSAN clean).
+  `tests/test_monitor.c` + `tests/test_dongle_pair.c`: 327/327 checks pass with
+  `make test` (valgrind and helgrind/drd clean).
 - `tests/test_integration.py`: end-to-end log/timing/cooldown/burnout checks via
   `make test-integration`.
 - `README.md`: required 42 documentation, concurrency analysis and AI disclosure.
@@ -63,7 +63,9 @@ protects its own holder/cooldown fields.
   the next state. `usleep` (microseconds) is only for the monitor polling loop.
 - **Logging**: no `printf`/`sprintf`/`snprintf`. Build each line in a local
   buffer with hand-rolled integer-to-string formatting, then emit it with a
-  single unbuffered `write(1, ...)` under `log_mutex`.
+  single unbuffered `write(1, ...)` under `log_mutex`. The cycle-start burst
+  (two `has taken a dongle` lines plus `is compiling`) is emitted in one
+  `write`, so another coder's line can never split it.
 - **Heap**: capacity is exactly `number_of_coders`; min-heap, smaller key wins,
   ties broken by smaller coder id. FIFO key = arrival counter, EDF key =
   `last_compile_start + time_to_burnout`, snapshotted at enqueue.
@@ -104,8 +106,9 @@ protects its own holder/cooldown fields.
 
 ## Key edge cases to verify
 
-- **1-coder / 1-dongle case**: single dongle acquired successfully without
-  recursive-mutex or deadlock issues; pair helpers lock it once.
+- **1-coder / 1-dongle case**: a coder needs two distinct dongles, so with
+  `N == 1` its request is never grantable and it must burn out; the pair
+  helpers still lock the single dongle once (no recursive lock).
 - **Deadlock freedom**: circular table with 2+ coders using atomic both-or-none
   requests and ascending dongle lock order.
 - **Disjoint concurrency**: two coders with disjoint dongle pairs can release

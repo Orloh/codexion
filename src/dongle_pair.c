@@ -44,10 +44,10 @@ void	arbiter_unlock_pair(t_coder *coder)
 
 static int	grantable(t_coder *coder, long now)
 {
+	if (coder->left == coder->right)
+		return (0);
 	if (coder->left->holder != -1 || coder->left->available_at > now)
 		return (0);
-	if (coder->left == coder->right)
-		return (1);
 	if (coder->right->holder != -1 || coder->right->available_at > now)
 		return (0);
 	return (1);

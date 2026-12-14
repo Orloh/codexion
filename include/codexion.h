@@ -111,6 +111,7 @@ int			stop_requested(t_table *table);
 int			log_format(char *buf, long timestamp, int coder_id,
 				const char *state);
 void		log_state(t_table *table, int coder_id, const char *state);
+void		log_cycle_start(t_table *table, t_coder *coder);
 void		*coder_routine(void *coder_ptr);
 void		*monitor_routine(void *table_ptr);
 

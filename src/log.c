@@ -67,3 +67,22 @@ void	log_state(t_table *table, int coder_id, const char *state)
 	(void)ret;
 	pthread_mutex_unlock(&table->log_mutex);
 }
+
+void	log_cycle_start(t_table *table, t_coder *coder)
+{
+	char	buf[192];
+	int		len;
+	long	timestamp;
+	ssize_t	ret;
+
+	pthread_mutex_lock(&table->log_mutex);
+	timestamp = get_now_ms() - table->shared.start_ms;
+	len = log_format(buf, timestamp, coder->id, "has taken a dongle");
+	if (coder->left != coder->right)
+		len += log_format(buf + len, timestamp, coder->id,
+				"has taken a dongle");
+	len += log_format(buf + len, timestamp, coder->id, "is compiling");
+	ret = write(1, buf, len);
+	(void)ret;
+	pthread_mutex_unlock(&table->log_mutex);
+}

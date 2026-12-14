@@ -100,7 +100,9 @@ Each `dongles[i].mutex` protects only that dongle's `holder` and
 `available_at`.
 
 The pair-lock helpers in `src/dongle_pair.c` lock both required dongles in
-ascending dongle-id order. For `N == 1`, the single dongle is locked once.
+ascending dongle-id order. For `N == 1`, the single dongle is locked once, but
+a coder needs two distinct dongles, so its request is never grantable and it
+burns out.
 
 `log_mutex` protects output to file descriptor 1.
 
@@ -132,8 +134,7 @@ If `required == 0`, the coder exits immediately without compiling.
 
 ```text
 acquire dongles
-log "has taken a dongle" once or twice
-log "is compiling"
+log cycle start (two takes + "is compiling", one write)
 wait time_to_compile
 check stop_requested
 lock shared.mutex, increment compiles_done, unlock
@@ -155,9 +156,10 @@ wait time_to_refactor
 4. Waits in `wait_for_dongles`.
 5. Sets `last_compile_start = get_now_ms()`.
 6. Unlocks.
-7. Logs the dongle takes.
+7. Emits the cycle-start log burst.
 
-For `N == 1`, `left == right`, so only one take line is emitted.
+For `N == 1`, `left == right`, so the request is never granted and the coder
+never reaches this logging path; it burns out instead.
 
 ### Waiting for dongles
 
@@ -300,6 +302,11 @@ It:
 4. writes the complete line with one `write`
 5. unlocks
 
+The cycle-start burst uses `log_cycle_start`: it formats the two
+`has taken a dongle` lines and the `is compiling` line into one buffer and
+writes them all with a single `write`, so another coder's line can never appear
+between them.
+
 This guarantees complete lines, no interleaving, no stdio buffering, and
 timestamp ordering matching log ordering. No logging happens while holding
 `shared.mutex`.
@@ -349,8 +356,7 @@ coder
   -> wakes when holders == coder id
   -> sets last_compile_start
   -> unlocks shared.mutex
-  -> logs "has taken a dongle" x1/x2
-  -> logs "is compiling"
+  -> logs cycle start (2 takes + "is compiling", one write)
   -> sleep_phase(compile)
   -> checks stop_requested
   -> locks shared.mutex

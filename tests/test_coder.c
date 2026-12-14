@@ -83,20 +83,22 @@ static int	run_coders(t_table *table)
 	return (0);
 }
 
-static void	test_coder_single_completion(void)
+static void	test_coder_completion(void)
 {
 	t_config	config;
 	t_table		*table;
 
-	config = make_config(1, 1, 0, 0);
+	config = make_config(2, 1, 0, 0);
 	table = init_table(&config);
 	CHECK(table != NULL);
 	if (!table)
 		return ;
 	CHECK(run_coders(table) == 0);
 	CHECK(table->coders[0].finished == 1);
+	CHECK(table->coders[1].finished == 1);
 	CHECK(table->coders[0].compiles_done == 1);
-	CHECK(table->shared.finished_counter == 1);
+	CHECK(table->coders[1].compiles_done == 1);
+	CHECK(table->shared.finished_counter == 2);
 	cleanup_table(table);
 }
 
@@ -143,7 +145,7 @@ static void	test_coder_cooldown(void)
 	long		before;
 	long		elapsed;
 
-	config = make_config(1, 2, 0, 50);
+	config = make_config(2, 2, 0, 50);
 	table = init_table(&config);
 	CHECK(table != NULL);
 	if (!table)
@@ -152,8 +154,10 @@ static void	test_coder_cooldown(void)
 	CHECK(run_coders(table) == 0);
 	elapsed = get_now_ms() - before;
 	CHECK(table->coders[0].finished == 1);
+	CHECK(table->coders[1].finished == 1);
 	CHECK(table->coders[0].compiles_done == 2);
-	CHECK(table->shared.finished_counter == 1);
+	CHECK(table->coders[1].compiles_done == 2);
+	CHECK(table->shared.finished_counter == 2);
 	CHECK(elapsed >= 50);
 	cleanup_table(table);
 }
@@ -192,7 +196,7 @@ static void	test_coder_stop_during_compile(void)
 	int			seen;
 	int			i;
 
-	config = make_config(1, 1, 1000, 0);
+	config = make_config(2, 1, 1000, 0);
 	table = init_table(&config);
 	CHECK(table != NULL);
 	if (!table)
@@ -231,7 +235,7 @@ static void	test_coder_stop_during_compile(void)
 
 void	test_coder(void)
 {
-	test_coder_single_completion();
+	test_coder_completion();
 	test_coder_required_zero();
 	test_coder_two_coders();
 	test_coder_cooldown();
